@@ -83,7 +83,7 @@ object PrivateLibrary {
                 tx("Kitaplık taraması", "Library scan"),
                 if (autoScan(host.activity)) tx("Otomatik · elle de yenileyebilirsin", "Automatic · you can also refresh by hand")
                 else tx("Elle · yeni şarkı için \"Şimdi tara\" de", "Manual · tap \"Scan now\" for new songs"),
-                IconDrawable.FOLDER
+                IconDrawable.REFRESH
             ) { scanMenu(host) },
             ToolEntry(
                 folderName(host.activity),

@@ -55,7 +55,7 @@ object BackupTool {
                 "Bir Vortex yedek dosyasından verilerini geri getir (aynı telefonda)",
                 "Bring your data back from a Vortex backup file (on the same phone)"
             ),
-            IconDrawable.REPEAT
+            IconDrawable.UPLOAD
         ) { import(host) }
     )
 

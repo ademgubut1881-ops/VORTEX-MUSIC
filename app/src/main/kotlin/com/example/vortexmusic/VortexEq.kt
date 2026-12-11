@@ -27,7 +27,9 @@ class VortexEqProcessor : BaseAudioProcessor() {
         val FREQS = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
         const val BANDS = 10
         private const val EXTRA = 3
-        private const val SLOTS = BANDS + EXTRA
+        // Kulaklık profili katmanı: en çok 10 parametrik süzgeç (profil yokken kullanılmaz)
+        private const val PROF = 10
+        private const val SLOTS = BANDS + EXTRA + PROF
         private const val MAX_CH = 8
         private const val Q = 1.41
         // Ekolayzır artışının bu kadarı kadar ses kısılır (sınırlayıcı kalanını yakalar)
@@ -200,6 +202,15 @@ class VortexEqProcessor : BaseAudioProcessor() {
     @Volatile private var corrType = 0
     private var appliedCorr = -1
 
+    // Kulaklık profili katmanı (parametrik süzgeçler). Profil seçili değilse hiçbir şey değişmez.
+    // tür: 0 tepe, 1 alçak raf, 2 yüksek raf. Kazançlar (dB) zaten düzeltme gücüyle çarpılmış gelir.
+    private class ProfileSet(val kinds: IntArray, val freqs: DoubleArray, val gains: DoubleArray, val qs: DoubleArray)
+    @Volatile private var prof: ProfileSet? = null
+    @Volatile private var profOn = false
+    private var appliedProf: ProfileSet? = null
+    private var appliedPOn = false
+    private var appliedOn = false
+
     // Otomatik ses dengeleme: yavaş ölçülen ses seviyesini hedefe yaklaştırır
     private var meterMs = 0.0
     private var meterCount = 0L
@@ -284,6 +295,23 @@ class VortexEqProcessor : BaseAudioProcessor() {
         on = enabled
         autoOn = autoLevel
         corrType = correction
+    }
+
+    // Kulaklık profilini ayarlar. null ya da enabled=false ise profil katmanı kapalıdır.
+    fun setProfile(kinds: IntArray?, freqs: DoubleArray?, gainsDb: DoubleArray?, qs: DoubleArray?, enabled: Boolean) {
+        if (kinds == null || freqs == null || gainsDb == null || qs == null || !enabled) {
+            prof = null
+            profOn = false
+            return
+        }
+        val n = minOf(PROF, kinds.size, freqs.size, gainsDb.size, qs.size)
+        if (n <= 0) {
+            prof = null
+            profOn = false
+            return
+        }
+        prof = ProfileSet(kinds.copyOf(n), freqs.copyOf(n), gainsDb.copyOf(n), qs.copyOf(n))
+        profOn = true
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -464,9 +492,15 @@ class VortexEqProcessor : BaseAudioProcessor() {
     private fun refresh() {
         val g = pendingGains
         val corr = corrType
-        if (g === appliedGains && corr == appliedCorr) return
+        val ps = prof
+        val po = profOn && ps != null
+        val o = on
+        if (g === appliedGains && corr == appliedCorr && ps === appliedProf && po == appliedPOn && o == appliedOn) return
         appliedGains = g
         appliedCorr = corr
+        appliedProf = ps
+        appliedPOn = po
+        appliedOn = o
         val fs = sampleRate.toDouble()
         activeCount = 0
         for (i in 0 until SLOTS) {
@@ -476,10 +510,20 @@ class VortexEqProcessor : BaseAudioProcessor() {
             val gdb: Double
             val q: Double
             if (i < BANDS) {
+                // Ekolayzır kapalıysa kendi bantları ve düzeltme katmanı devre dışı kalır
+                if (!o) { wasActive[i] = false; continue }
                 kind = 0; f = FREQS[i].toDouble(); gdb = g[i]; q = Q
-            } else {
+            } else if (i < BANDS + EXTRA) {
+                if (!o) { wasActive[i] = false; continue }
                 val e = extraStage(corr, i - BANDS)
                 kind = e[0].toInt(); f = e[1]; gdb = e[2]; q = e[3]
+            } else {
+                val j = i - BANDS - EXTRA
+                if (!po || ps == null || j >= ps.kinds.size) { wasActive[i] = false; continue }
+                kind = ps.kinds[j].coerceIn(0, 2)
+                f = ps.freqs[j].coerceIn(20.0, 20000.0)
+                gdb = ps.gains[j].coerceIn(-18.0, 18.0)
+                q = ps.qs[j].coerceIn(0.2, 12.0)
             }
             if (abs(gdb) < 0.05 || f >= 0.45 * fs) {
                 wasActive[i] = false
@@ -558,7 +602,7 @@ class VortexEqProcessor : BaseAudioProcessor() {
         refresh()
         val auto = autoOn
         measure(inputBuffer, inputBuffer.position(), inputBuffer.limit())
-        if (!on && !auto) {
+        if (!on && !auto && !profOn) {
             out.put(inputBuffer)
             out.flip()
             return
@@ -572,8 +616,10 @@ class VortexEqProcessor : BaseAudioProcessor() {
         val frames = remaining / frameBytes
 
         val fx = on
-        val eqCount = if (fx) activeCount else 0
-        val fxGain = if (fx) preamp * 10.0.pow(loudDb / 20.0) else 1.0
+        // Kulaklık profili ekolayzır kapalıyken de çalışır (kendi bantları ve ses yükseltme sadece ekolayzırla)
+        val fxAny = on || profOn
+        val eqCount = if (fxAny) activeCount else 0
+        val fxGain = if (fxAny) preamp * (if (fx) 10.0.pow(loudDb / 20.0) else 1.0) else 1.0
         var gTarget = fxGain * (if (auto) autoCur else 1.0)
         val bTarget = if (fx) bassAmt.toDouble() else 0.0
         val wTarget = if (fx) widthAmt.toDouble() * 0.8 else 0.0

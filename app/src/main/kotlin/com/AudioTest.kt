@@ -84,7 +84,7 @@ object AudioTestTool {
                 "Çalan dosyanın biçimi, cihaz çıkışı ve test anahtarı",
                 "Playing file format, device output and a test switch"
             ),
-            IconDrawable.EQ
+            IconDrawable.CHECK
         ) { open(host) }
     )
 

@@ -38,7 +38,11 @@ object Tools {
         list.addAll(LyricsTool.entries(host))
         list.addAll(DuplicatesTool.entries(host))
         list.addAll(PrivateLibrary.entries(host))
+        list.addAll(FolderFilter.entries(host))
+        list.addAll(HomeSections.entries(host))
+        list.addAll(WhatsNewTool.entries(host))
         list.addAll(BackupTool.entries(host))
+        list.addAll(AudioCheckTool.entries(host))
         list.addAll(AudioTestTool.entries(host))
         return list
     }

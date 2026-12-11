@@ -441,33 +441,43 @@ class Pages(private val host: PageHost, private val content: LinearLayout) {
             return
         }
 
-        // Hızlı erişim: 2 özel kutu + son çalınan (yoksa son eklenen) 4 şarkı
-        val quick = ArrayList<Quick>()
-        quick.add(Quick(tx("Beğenilenler", "Liked songs"), IconDrawable.HEART, null) { host.openLibrary(1, -1) })
-        quick.add(Quick(tx("Tüm şarkılar", "All songs"), IconDrawable.NOTE, null) { host.openLibrary(10, -1) })
-        var recent = host.songsFor(SmartLists.RECENT).take(4)
-        if (recent.isEmpty()) recent = host.songsFor(SmartLists.RECENTLY_ADDED).take(4)
-        recent.forEachIndexed { i, s -> quick.add(Quick(s.title, IconDrawable.NOTE, s) { host.playList(recent, i) }) }
-        addQuickGrid(quick)
-
-        val order = intArrayOf(
-            SmartLists.RECENT,
-            SmartLists.MOST_PLAYED,
-            SmartLists.FORGOTTEN,
-            SmartLists.RECENTLY_ADDED
-        )
-        for (kind in order) {
-            val list = host.songsFor(kind).take(12)
-            if (list.isEmpty()) continue
-            content.addView(sectionHeader(SmartLists.titles[kind]))
-            content.addView(songCards(list))
-        }
-        val albums = songs.groupBy { it.album }.toList().sortedBy { it.first.lowercase() }.take(12)
-        if (albums.isNotEmpty()) {
-            content.addView(sectionHeader(tx("Albümlerin", "Your albums")))
-            content.addView(cardRow(albums.map { (name, list) ->
-                card(list.first(), name, list.first().artist) { host.openGroup(5, name) }
-            }))
+        // Bölümler: sıra ve gizleme Araçlar > Ana ekran bölümleri'nden ayarlanır
+        val hiddenSections = HomeSections.hidden(ui.activity)
+        for (id in HomeSections.order(ui.activity)) {
+            if (hiddenSections.contains(id)) continue
+            when (id) {
+                HomeSections.QUICK -> {
+                    // Hızlı erişim: 2 özel kutu + son çalınan (yoksa son eklenen) 4 şarkı
+                    val quick = ArrayList<Quick>()
+                    quick.add(Quick(tx("Beğenilenler", "Liked songs"), IconDrawable.HEART, null) { host.openLibrary(1, -1) })
+                    quick.add(Quick(tx("Tüm şarkılar", "All songs"), IconDrawable.NOTE, null) { host.openLibrary(10, -1) })
+                    // Sabitlenen klasörler (Araçlar > Kütüphane > Klasörler'de basılı tutarak sabitle)
+                    for (name in FolderOrder.pinned(ui.activity).take(4)) {
+                        quick.add(Quick(name, IconDrawable.PIN, null) { host.openGroup(7, name) })
+                    }
+                    var recent = host.songsFor(SmartLists.RECENT).take(4)
+                    if (recent.isEmpty()) recent = host.songsFor(SmartLists.RECENTLY_ADDED).take(4)
+                    recent.forEachIndexed { i, s -> quick.add(Quick(s.title, IconDrawable.NOTE, s) { host.playList(recent, i) }) }
+                    addQuickGrid(quick)
+                }
+                HomeSections.ALBUMS -> {
+                    val albums = songs.groupBy { it.album }.toList().sortedBy { it.first.lowercase() }.take(12)
+                    if (albums.isNotEmpty()) {
+                        content.addView(sectionHeader(tx("Albümlerin", "Your albums")))
+                        content.addView(cardRow(albums.map { (name, list) ->
+                            card(list.first(), name, list.first().artist) { host.openGroup(5, name) }
+                        }))
+                    }
+                }
+                else -> {
+                    val kind = HomeSections.kindOf(id)
+                    val list = host.songsFor(kind).take(12)
+                    if (list.isNotEmpty()) {
+                        content.addView(sectionHeader(SmartLists.titles[kind]))
+                        content.addView(songCards(list))
+                    }
+                }
+            }
         }
         content.addView(TextView(ui.activity).apply {
             text = tx("Tüm şarkıları gör", "See all songs")

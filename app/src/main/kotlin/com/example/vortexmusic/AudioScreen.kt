@@ -462,7 +462,7 @@ class AudioScreen(private val ui: Ui, private val fxProvider: () -> AudioFxContr
         textSize = 14f
         setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8))
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setTextColor(if (active) Color.WHITE else ui.color(R.color.vortex_text))
+        setTextColor(if (active) onColor(ui.color(R.color.vortex_purple)) else ui.color(R.color.vortex_text))
         background = m3Pill(active)
         layoutParams = LinearLayout.LayoutParams(wc, wc).apply { marginEnd = ui.dp(8) }
     }
@@ -474,7 +474,7 @@ class AudioScreen(private val ui: Ui, private val fxProvider: () -> AudioFxContr
             textSize = 15f
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(if (active) Color.WHITE else ui.color(R.color.vortex_text))
+            setTextColor(if (active) onColor(ui.color(R.color.vortex_purple)) else ui.color(R.color.vortex_text))
             background = m3Pill(active)
             setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
             layoutParams = LinearLayout.LayoutParams(mp, wc).apply { topMargin = ui.dp(8) }
@@ -926,6 +926,28 @@ class AudioScreen(private val ui: Ui, private val fxProvider: () -> AudioFxContr
         corrHint.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0)
         content.addView(corrHint)
 
+        // Kulaklık modeline göre profil seçici (şimdilik sadece seçilir ve gösterilir, sese uygulanmaz)
+        lateinit var phonePill: TextView
+        phonePill = ui.actionPill(HeadphoneTool.pillLabel(ui.activity)) {
+            HeadphoneTool.open(ui.activity, ui) { phonePill.text = HeadphoneTool.pillLabel(ui.activity) }
+        }
+        phonePill.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = ui.dp(12) }
+        phonePill.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            IconDrawable(IconDrawable.HEADPHONES, ui.color(R.color.vortex_text), ui.dp(20)), null, null, null
+        )
+        phonePill.compoundDrawablePadding = ui.dp(8)
+        content.addView(phonePill)
+        content.addView(
+            hintText(
+                tx(
+                    "Modelini seç, \"Uygula\" de: kulaklığının sesi dengeli bir hedefe yaklaşır. Gücünü kaydırıcıyla ayarlarsın.",
+                    "Pick your model and tap \"Apply\": your headphones' sound moves toward a balanced target. You set the strength with a slider."
+                )
+            ).apply { setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0) }
+        )
+
         // ---------- Efektler (doldurma kutuları) ----------
         content.addView(ui.sectionTitle(tx("Efektler", "Effects")))
         val accent = ui.color(R.color.vortex_purple)
@@ -1369,11 +1391,11 @@ class EffectTileView(ctx: Context, private val d: Float) : View(ctx) {
             val over = pass == 1
             paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             paint.textSize = 15f * d
-            paint.color = if (over) Color.WHITE else textColor
+            paint.color = if (over) onColor(accent) else textColor
             canvas.drawText(title, pad, h * 0.42f, paint)
             paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             paint.textSize = 13f * d
-            paint.color = if (over) Color.WHITE else textColor
+            paint.color = if (over) onColor(accent) else textColor
             paint.alpha = if (over) 235 else 200
             canvas.drawText(valueText, pad, h * 0.42f + 22f * d, paint)
             paint.alpha = 255
@@ -1454,7 +1476,7 @@ class LockButtonView(ctx: Context, private val d: Float) : View(ctx) {
         paint.strokeWidth = stroke
         paint.color = if (locked) purple else Color.argb(150, 255, 255, 255)
         canvas.drawCircle(cx, cy, r, paint)
-        val ink = if (locked) Color.WHITE else Color.argb(235, 255, 255, 255)
+        val ink = if (locked) onColor(purple) else Color.argb(235, 255, 255, 255)
         paint.color = ink
         paint.strokeWidth = 2.2f * d
         paint.strokeCap = Paint.Cap.ROUND
@@ -1558,7 +1580,7 @@ class PureCardView(ctx: Context, private val d: Float) : View(ctx) {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2.6f * d
         paint.strokeCap = Paint.Cap.ROUND
-        paint.color = Color.WHITE
+        paint.color = mix(Color.WHITE, onColor(accent), p)
         path.reset()
         val half = 15f * d
         val amp = 8f * d * (1f - p)
@@ -1595,7 +1617,7 @@ class PureCardView(ctx: Context, private val d: Float) : View(ctx) {
         canvas.drawRoundRect(rect, sh / 2f, sh / 2f, paint)
         val tr = (11f + 4f * p) * d
         val tcx = sx + sh / 2f + (sw - sh) * p
-        paint.color = mix(Color.argb(230, 255, 255, 255), Color.WHITE, p)
+        paint.color = mix(Color.argb(230, 255, 255, 255), onColor(accent), p)
         canvas.drawCircle(tcx, cy, tr, paint)
     }
 }

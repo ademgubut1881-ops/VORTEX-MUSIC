@@ -174,8 +174,8 @@ object LyricsTool {
     private var refreshHook: (() -> Unit)? = null
     private val handler = Handler(Looper.getMainLooper())
 
-    // Beta 2'ye kadar kapalı. Açmak için true yap.
-    private const val ENABLED = false
+    // Beta 3: sözler açıldı.
+    private const val ENABLED = true
 
     fun install(host: ToolHost) {
         if (!ENABLED) return
@@ -193,7 +193,7 @@ object LyricsTool {
                     "Çalan şarkının sözlerini göster, içe aktar ya da yapıştır",
                     "Show, import or paste the lyrics of the playing song"
                 ),
-                IconDrawable.NOTE
+                IconDrawable.LYRICS
             ) { open(host) }
         )
     }

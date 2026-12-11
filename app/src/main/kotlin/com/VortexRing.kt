@@ -21,9 +21,9 @@ object RingPrefs {
     }
 
     fun load(ctx: Context): Int =
-        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt("style", 1).coerceIn(0, 9).let {
-            // Kaldırılan stiller (Nabız, Yörünge, Ritim, Spektrum) Halka'ya döner
-            if (it == 3 || it == 4 || it == 6 || it == 7) 1 else it
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt("style", 1).coerceIn(0, 11).let {
+            // Kaldırılan stiller (Nabız, Ritim) Halka'ya döner; eski "Vortex" (9) artık Spiral (2) ile aynı
+            when (it) { 3, 6 -> 1; 9 -> 2; 11 -> 7; else -> it }
         }
 
     fun save(ctx: Context, style: Int) {
@@ -49,6 +49,7 @@ class VortexRingView(
     // 32 bantlık spektrum kaynağı (0-1)
     var spectrumSource: () -> FloatArray? = { null }
     private val specSm = FloatArray(32)
+    private var specPeak = 0.3f
     private var kick = 0f
     // Damla: her vuruşta kapaktan dışarı yayılan su halkaları (ilerleme 0-1, eksi = gecikmeli)
     private val ripples = FloatArray(6) { 2f }
@@ -93,7 +94,7 @@ class VortexRingView(
     }
 
     fun applyStyle(s: Int) {
-        style = s.coerceIn(0, 9)
+        style = s.coerceIn(0, 11)
         update()
         invalidate()
     }
@@ -183,10 +184,10 @@ class VortexRingView(
                     }
                 }
             }
-            7 -> { // Spektrum: frekansa göre ayrı çubuklar (bas baştan, tiz karşı uçta)
+            7 -> { // Spektrum: frekansa göre ayrı çubuklar (bas baştan, tiz karşı uçta), kapağın hemen dışından dışarı büyür
                 val sp = spectrumSource()
-                val inset = pad * 0.28f
-                drawRing(canvas, pad * 0.2f, c1, 35, 4f * d, 1f, 0f)
+                val inset = pad * 0.82f
+                drawRing(canvas, inset, c1, 45, 1.6f * d, 1f, 0f)
                 rect.set(inset, inset, this.width - inset, this.height - inset)
                 val r = corner + (pad - inset)
                 path.reset()
@@ -194,22 +195,27 @@ class VortexRingView(
                 pm.setPath(path, true)
                 val len = pm.length
                 val tan = FloatArray(2)
-                val bars = 64
+                val bars = 96
                 paint.pathEffect = null
                 paint.strokeCap = Paint.Cap.ROUND
-                paint.strokeWidth = 3.4f * d
+                paint.strokeWidth = 4.2f * d
                 for (b in 0 until 32) {
                     val tv = if (sp != null && b < sp.size) sp[b] else 0f
-                    specSm[b] += (tv - specSm[b]) * (if (tv > specSm[b]) 0.55f else 0.14f)
+                    specSm[b] += (tv - specSm[b]) * (if (tv > specSm[b]) 0.60f else 0.16f)
                 }
+                // Son duyulan en güçlü banda göre ölçekle: hep tavana yapışmasın, bantlar arası fark görünsün
+                var mx = 0f
+                for (b in 0 until 32) if (specSm[b] > mx) mx = specSm[b]
+                specPeak = maxOf(mx, specPeak * 0.994f)
+                val scale = maxOf(specPeak, 0.12f)
                 for (i in 0 until bars) {
-                    val band = if (i < bars / 2) i else bars - 1 - i
-                    val v = specSm[band.coerceAtMost(31)]
+                    val band = (minOf(i, bars - 1 - i) * 32 / (bars / 2)).coerceIn(0, 31)
+                    val v = Math.pow((specSm[band] / scale).coerceIn(0f, 1f).toDouble(), 1.3).toFloat()
                     pm.getPosTan(i * len / bars, pos, tan)
-                    val h = (pad * 0.78f) * v + 2f * d
+                    val h = (pad * 0.80f) * v + 3f * d
                     val k = band / 31f
                     paint.color = lerp(c1, c2, k)
-                    paint.alpha = (120 + 135 * v).toInt().coerceAtMost(255)
+                    paint.alpha = (150 + 105 * v).toInt().coerceAtMost(255)
                     canvas.drawLine(pos[0], pos[1], pos[0] + tan[1] * h, pos[1] - tan[0] * h, paint)
                 }
             }

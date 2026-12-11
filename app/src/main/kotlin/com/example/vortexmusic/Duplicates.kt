@@ -35,7 +35,7 @@ object DuplicatesTool {
                 "Aynı şarkının birden fazla kopyasını bul ve temizle",
                 "Find and clean up multiple copies of the same song"
             ),
-            IconDrawable.FOLDER
+            IconDrawable.COPY
         ) { open(host) }
     )
 

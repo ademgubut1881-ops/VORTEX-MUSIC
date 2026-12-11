@@ -81,6 +81,8 @@ class MainActivity : Activity() {
  private var npArtSize = 0
  private var topIconRefresh: ((Int) -> Unit)? = null
  private var ringView: VortexRingView? = null
+ private var visView: VortexSpectrumView? = null
+ private var swirlView: VortexSwirlView? = null
  private var pitchLink = false
  private var player: ExoPlayer? = null
  private var fx: AudioFxController? = null
@@ -176,11 +178,15 @@ class MainActivity : Activity() {
  private val playerListener = object : Player.Listener {
   override fun onIsPlayingChanged(isPlaying: Boolean) {
    updatePlayIcons(isPlaying)
-   if (isPlaying) fader?.fadeIn() else saveSession()
+   if (isPlaying) {
+    if (!PlayFade.active) fader?.fadeIn()
+   } else {
+    saveSession()
+   }
   }
   override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
    updateNowPlayingUi()
-   if (player?.isPlaying == true) fader?.fadeIn()
+   if (player?.isPlaying == true && !PlayFade.active) fader?.fadeIn()
    saveSession()
   }
   override fun onRepeatModeChanged(repeatMode: Int) {
@@ -254,6 +260,19 @@ class MainActivity : Activity() {
  private fun color(id: Int): Int = ui.color(id)
  private fun toast(msg: String) = ui.toast(msg)
  private fun nSongs(n: Int) = tx("$n şarkı", if (n == 1) "1 song" else "$n songs")
+ // Toplam süre: 7:03:11 ya da 42:10
+ private fun totalTime(list: List<Song>): String {
+  val s = list.sumOf { it.duration } / 1000L
+  val h = s / 3600L
+  val m = (s % 3600L) / 60L
+  val sec = s % 60L
+  return if (h > 0L) String.format("%d:%02d:%02d", h, m, sec) else String.format("%d:%02d", m, sec)
+ }
+ // Klasör yolundan görünen ad: son klasör adı
+ private fun folderTitle(path: String): String {
+  val t = path.trimEnd('/').substringAfterLast('/')
+  return if (t.isEmpty()) tx("(Ana klasör)", "(Root)") else t
+ }
  private fun nArtists(n: Int) = tx("$n sanatçı", if (n == 1) "1 artist" else "$n artists")
  private fun nAlbums(n: Int) = tx("$n albüm", if (n == 1) "1 album" else "$n albums")
  private fun nFolders(n: Int) = tx("$n klasör", if (n == 1) "1 folder" else "$n folders")
@@ -656,7 +675,7 @@ class MainActivity : Activity() {
   nowPlayingScreen.addView(queueHandle)
   val dm = resources.displayMetrics
   val frameSize = minOf(dm.widthPixels - dp(44), (dm.heightPixels * 0.40f).toInt())
-  val ringPad = dp(14)
+  val ringPad = dp(26)
   npArtSize = frameSize - 2 * ringPad
   val artFrame = FrameLayout(this)
   artFrame.layoutParams = LinearLayout.LayoutParams(frameSize, frameSize).apply { topMargin = dp(8) }
@@ -672,6 +691,18 @@ class MainActivity : Activity() {
   artParent.removeView(npArt)
   npArt.layoutParams = FrameLayout.LayoutParams(npArtSize, npArtSize).apply { gravity = Gravity.CENTER }
   artFrame.addView(npArt)
+  val vis = VortexSpectrumView(this, dp(28).toFloat(), color(R.color.vortex_purple), color(R.color.vortex_blue))
+  vis.spectrumSource = { fx?.eqProc?.spectrum }
+  vis.visibility = View.GONE
+  visView = vis
+  artFrame.addView(vis, FrameLayout.LayoutParams(npArtSize, npArtSize).apply { gravity = Gravity.CENTER })
+  val swirl = VortexSwirlView(this, dp(28).toFloat(), color(R.color.vortex_purple), color(R.color.vortex_blue))
+  swirl.levelSource = { fx?.eqProc?.level ?: 0f }
+  swirl.beatSource = { fx?.eqProc?.beatCount ?: 0 }
+  swirl.visibility = View.GONE
+  swirlView = swirl
+  artFrame.addView(swirl, FrameLayout.LayoutParams(npArtSize, npArtSize).apply { gravity = Gravity.CENTER })
+  applyVisMode()
   artParent.addView(artFrame, artIndex)
   val gestures = CoverGestures(this, nowPlayingScreen, { player }, { hideNowPlaying() })
   gestures.attachCover(artFrame)
@@ -739,7 +770,7 @@ class MainActivity : Activity() {
   npSeek.thumbTintList = ColorStateList.valueOf(color(R.color.vortex_blue))
   playPauseButton.setOnClickListener { togglePlay() }
   npPlayPause.setOnClickListener { togglePlay() }
-  npPrev.setOnClickListener { player?.seekToPrevious() }
+  npPrev.setOnClickListener { player?.let { p -> PlayFade.skip(p) { p.seekToPrevious() } } }
   npNext.setOnClickListener { skipNext() }
   findViewById<View>(R.id.cellLike).setOnClickListener { toggleFavoriteId(currentId()) }
   findViewById<View>(R.id.cellFolder).setOnClickListener {
@@ -875,7 +906,21 @@ class MainActivity : Activity() {
  override fun onResume() {
   super.onResume()
   if (!loaded && (permissionOk() || PrivateLibrary.treeUri(this) != null)) loadSongs()
-  else if (PrivateLibrary.autoScan(this)) PrivateLibrary.rescan(this)
+  else if (PrivateLibrary.autoScan(this)) {
+   PrivateLibrary.rescan(this)
+   refreshIfMediaChanged()
+  }
+ }
+ private var mediaGen = -1L
+ // Telefonun medya veritabanı değiştiyse (yeni şarkı eklendiyse) listeyi yeniler (Android 11+)
+ private fun refreshIfMediaChanged() {
+  if (Build.VERSION.SDK_INT < 30 || !permissionOk()) return
+  try {
+   val g = MediaStore.getGeneration(this, MediaStore.VOLUME_EXTERNAL)
+   if (mediaGen != -1L && g != mediaGen) loadSongs()
+   mediaGen = g
+  } catch (e: Exception) {
+  }
  }
  override fun onStop() {
   super.onStop()
@@ -1006,7 +1051,7 @@ class MainActivity : Activity() {
  private fun skipNext() {
   val p = player ?: return
   if (p.hasNextMediaItem()) {
-   p.seekToNext()
+   PlayFade.skip(p) { p.seekToNext() }
    return
   }
   val all = songs.toList()
@@ -1073,11 +1118,11 @@ class MainActivity : Activity() {
    return
   }
   if (p.isPlaying) {
-   p.pause()
+   if (PlayFade.fadingOut) PlayFade.resume(p) else PlayFade.pause(p)
   } else {
    if (p.playbackState == Player.STATE_ENDED) p.seekToDefaultPosition(0)
    if (p.playbackState == Player.STATE_IDLE) p.prepare()
-   p.play()
+   PlayFade.play(p)
   }
  }
  private fun applySpeed(speed: Float) {
@@ -1146,7 +1191,8 @@ class MainActivity : Activity() {
     when (libView) {
      3 -> 2
      5 -> 4
-     7 -> 6
+     7, 13 -> 6
+     14 -> 13
      9 -> 8
      else -> 0
     }
@@ -1181,7 +1227,7 @@ class MainActivity : Activity() {
  private fun chipIndexFor(view: Int): Int = when (view) {
   0, 10, 11, 12 -> 0
   1 -> 1
-  6, 7 -> 2
+  6, 7, 13, 14 -> 2
   8, 9 -> 3
   2, 3 -> 4
   else -> 5
@@ -1425,17 +1471,54 @@ class MainActivity : Activity() {
      )
     }
    }
+   13 -> {
+    val groups = libSongs.groupBy { FolderFilter.folderOf(it.path) }
+    for (path in groups.keys.sortedBy { folderTitle(it).lowercase() }) {
+     val list = groups[path] ?: continue
+     val parent = path.trimEnd('/').substringBeforeLast('/', "")
+     val sub = nSongs(list.size) + " · " + totalTime(list) + (if (parent.isNotEmpty()) " · $parent" else "")
+     libRows.add(
+      Row(IconDrawable.FOLDER, 1, folderTitle(path), sub, true, path, false, list.first()) {
+       selectedGroup = path
+       setLibView(14)
+      }
+     )
+    }
+   }
    6 -> {
+    libRows.add(
+     Row(IconDrawable.FOLDER, 0, tx("Telefondaki klasörler", "Folders on your phone"), tx("Dosya klasörlerine göre gez", "Browse by file folder"), true, "") {
+      setLibView(13)
+     }
+    )
     libRows.add(
      Row(IconDrawable.FOLDER_PLUS, 0, tx("Yeni klasör", "New folder"), tx("Şarkılarını düzenle", "Organize your songs"), true, "") {
       askNewFolder()
      }
     )
+    libRows.add(
+     Row(
+      IconDrawable.SORT, 0, tx("Sırala: ", "Sort: ") + FolderOrder.modeLabel(FolderOrder.mode(this)),
+      tx("Sabitlenen klasörler hep en üstte kalır", "Pinned folders always stay on top"), true, ""
+     ) {
+      FolderOrder.showSortSheet(this, ui) { refreshList() }
+     }
+    )
     val existing = songs.map { it.id }.toSet()
-    folders.keys.sortedBy { it.lowercase() }.forEach { name ->
+    val pins = FolderOrder.pinned(this).toSet()
+    FolderOrder.sorted(
+     this, folders.keys,
+     { n -> folders[n]?.count { existing.contains(it) } ?: 0 },
+     { n -> folders[n]?.sumOf { byId[it]?.duration ?: 0L } ?: 0L },
+     { n -> folders[n]?.maxOfOrNull { byId[it]?.added ?: 0L } ?: 0L }
+    ).forEach { name ->
      val count = folders[name]?.count { existing.contains(it) } ?: 0
+     val pinned = pins.contains(name)
      libRows.add(
-      Row(IconDrawable.FOLDER, 1, name, nSongs(count), true, name) {
+      Row(
+       if (pinned) IconDrawable.PIN else IconDrawable.FOLDER, 1, name,
+       nSongs(count) + if (pinned) tx(" · sabitli", " · pinned") else "", true, name
+      ) {
        selectedGroup = name
        setLibView(7)
       }
@@ -1469,6 +1552,8 @@ class MainActivity : Activity() {
     9 -> SmartLists.hints[k]
     else -> tx("Şarkı yok", "No songs")
    }
+  } else if (libView == 14 || libView == 7) {
+   nSongs(shown.size) + " · " + totalTime(shown)
   } else {
    nSongs(shown.size)
   }
@@ -1490,12 +1575,29 @@ class MainActivity : Activity() {
  private fun updateRingColors() {
   val mode = RingPrefs.loadColor(this)
   ringView?.setRainbow(mode == 2)
+  visView?.setRainbow(mode == 2)
+  swirlView?.setRainbow(mode == 2)
   if (mode == 2) {
   } else if (accentColor != 0 && mode == 0) {
-   ringView?.setColors(ui.mix(accentColor, Color.WHITE, 0.25f), ui.mix(accentColor, Color.WHITE, 0.6f))
+   val ca = ui.mix(accentColor, Color.WHITE, 0.25f)
+   val cb = ui.mix(accentColor, Color.WHITE, 0.6f)
+   ringView?.setColors(ca, cb)
+   visView?.setColors(ca, cb)
+   swirlView?.setColors(ca, cb)
   } else {
    ringView?.setColors(color(R.color.vortex_purple), color(R.color.vortex_blue))
+   visView?.setColors(color(R.color.vortex_purple), color(R.color.vortex_blue))
+   swirlView?.setColors(color(R.color.vortex_purple), color(R.color.vortex_blue))
   }
+ }
+ // Spektrum ya da Spiral seçiliyse kapağın yerine büyük hâli görünür, kapak çevresindeki halka gizlenir
+ private fun applyVisMode() {
+  val st = RingPrefs.load(this)
+  val specOn = st == 7
+  val swirlOn = st == 2
+  visView?.visibility = if (specOn) View.VISIBLE else View.GONE
+  swirlView?.visibility = if (swirlOn) View.VISIBLE else View.GONE
+  ringView?.visibility = if (specOn || swirlOn) View.GONE else View.VISIBLE
  }
  private fun ringColorDialog() {
   val items = arrayOf(
@@ -1517,23 +1619,25 @@ class MainActivity : Activity() {
  private fun ringLabel(s: Int): String = when (s) {
   0 -> tx("Kapalı", "Off")
   1 -> tx("Halka", "Ring")
-  2 -> tx("Girdap", "Vortex")
+  2 -> tx("Spiral", "Spiral")
   3 -> tx("Nabız", "Pulse")
   4 -> tx("Yörünge", "Orbit")
   5 -> tx("Nefes", "Breath")
   6 -> tx("Ritim", "Rhythm")
   8 -> tx("Damla", "Drop")
   9 -> tx("Vortex", "Vortex")
+  11 -> tx("Görselleştirici", "Visualizer")
   else -> tx("Spektrum", "Spectrum")
  }
  private fun ringDialog() {
-  val visible = intArrayOf(0, 1, 9, 2, 5, 8)
+  val visible = intArrayOf(0, 1, 2, 7, 4, 5, 8)
   val items = Array(visible.size) { ringLabel(visible[it]) }
   SheetDialog.Builder(this, ui)
-   .setTitle(tx("Girdap animasyonu", "Vortex animation"))
+   .setTitle(tx("Vortex animasyonları", "Vortex animations"))
    .setSingleChoiceItems(items, visible.indexOf(RingPrefs.load(this)).coerceAtLeast(0)) { dlg, which ->
     RingPrefs.save(this, visible[which])
     ringView?.applyStyle(visible[which])
+    applyVisMode()
     dlg.dismiss()
     refreshList()
    }
@@ -1564,9 +1668,15 @@ class MainActivity : Activity() {
   val acts = ArrayList<Pair<String, () -> Unit>>()
   acts.add(Pair(tx("Oynatma hızı: ", "Playback speed: ") + speeds[currentSpeedIndex()] + "x") { speedSheet() })
   acts.add(Pair(tx("Şarkıyı klasöre ekle", "Add song to a folder")) { if (byId.containsKey(currentId())) addToFolderDialog(currentId()) })
-  acts.add(Pair(tx("Kitaplık taraması (elle / otomatik)", "Library scan (manual / automatic)")) { PrivateLibrary.scanMenu(toolHost) })
+  acts.add(Pair(tx("Yeni şarkıları tara", "Scan for new songs")) { PrivateLibrary.scanMenu(toolHost) })
+  acts.add(Pair(tx("Şarkı sözleri", "Lyrics")) { LyricsTool.entries(toolHost).firstOrNull()?.action?.invoke() })
+  acts.add(Pair(tx("Uyku zamanlayıcı: ", "Sleep timer: ") + SleepTimer.label()) { SleepTimer.showSheet(this, ui, player) })
+  acts.add(Pair(tx("Yinelenen dosyalar (aynı şarkının kopyaları)", "Duplicate files (copies of the same song)")) {
+   DuplicatesTool.entries(toolHost).firstOrNull()?.action?.invoke()
+  })
   acts.add(Pair(tx("Ekolayzır ve ses efektleri", "Equalizer and sound effects")) { audioScreen.show(); audioScreen.view.bringToFront() })
-  acts.add(Pair(tx("Girdap animasyonu", "Vortex animation")) { ringDialog() })
+  acts.add(Pair(HeadphoneTool.quickLabel(this)) { HeadphoneTool.quickToggle(this, ui) })
+  acts.add(Pair(tx("Vortex animasyonları", "Vortex animations")) { ringDialog() })
   acts.add(Pair(tx("Animasyon rengi", "Animation color")) { ringColorDialog() })
   acts.add(Pair(tx("Tüm ayarlar", "All settings")) { settingsScreen.show(); settingsScreen.view.bringToFront() })
   SheetDialog.Builder(this, ui)
@@ -1631,7 +1741,7 @@ class MainActivity : Activity() {
    2 -> {
     val byArtist = albumByArtist && !albumViewByTag
     when (libView) {
-     0, 2, 4, 6, 8, 11 -> {
+     0, 2, 4, 6, 8, 11, 13 -> {
       rowsMode = true
       buildLibraryRows()
      }
@@ -1663,6 +1773,12 @@ class MainActivity : Activity() {
       val k = (selectedGroup.toIntOrNull() ?: 0).coerceIn(0, SmartLists.titles.size - 1)
       detailTitle = SmartLists.titles[k]
       key = "smart:$selectedGroup"
+     }
+     14 -> {
+      shown.addAll(libSongs.filter { FolderFilter.folderOf(it.path) == selectedGroup })
+      detail = true
+      detailTitle = folderTitle(selectedGroup)
+      key = "pfolder:$selectedGroup"
      }
      12 -> {
       shown.addAll(vortexSongs)
@@ -1697,6 +1813,13 @@ class MainActivity : Activity() {
    listKey = key
    curDetailTitle = detailTitle
    curOpts = ListPrefs.load(this, key)
+   if (libView == 14 && curOpts.sort == ListPrefs.S_DEFAULT) {
+    // Telefondaki klasör: varsayılan sıra dosya tarihine göre, en yeni üstte
+    shown.sortWith(
+     compareByDescending<Song> { if (it.modified > 0L) it.modified else it.added }
+      .thenBy { SongSearch.normalize(it.title) }
+    )
+   }
    if (libView == 5 && curOpts.sort == ListPrefs.S_DEFAULT) {
     shown.sortWith(
      compareBy<Song>(
@@ -1784,6 +1907,7 @@ class MainActivity : Activity() {
   }
   removed.forEach { e.remove("f_$it") }
   e.apply()
+  FolderOrder.prune(this, folders.keys.toSet())
  }
  private fun createFolder(name: String): Boolean {
   if (folders.containsKey(name)) {
@@ -1825,6 +1949,7 @@ class MainActivity : Activity() {
    }
    val ids = folders.remove(old) ?: return@askFolderName
    folders[n] = ids
+   FolderOrder.rename(this, old, n)
    saveFolders(listOf(old))
    refreshList()
   }
@@ -1842,11 +1967,23 @@ class MainActivity : Activity() {
    .create().also { it.show(); DialogStyle.apply(it, ui) }
  }
  private fun folderOptions(name: String) {
-  val items = arrayOf(tx("Yeniden adlandır", "Rename"), tx("Sil", "Delete"))
+  val pinned = FolderOrder.isPinned(this, name)
+  val items = arrayOf(
+   if (pinned) tx("Sabitlemeyi kaldır", "Unpin") else tx("Sabitle", "Pin"),
+   tx("Yeniden adlandır", "Rename"),
+   tx("Sil", "Delete")
+  )
   SheetDialog.Builder(this, ui)
    .setTitle(name)
    .setItems(items) { _, which ->
-    if (which == 0) renameFolder(name) else deleteFolder(name)
+    when (which) {
+     0 -> {
+      FolderOrder.togglePin(this, name)
+      refreshList()
+     }
+     1 -> renameFolder(name)
+     else -> deleteFolder(name)
+    }
    }
    .create().also { it.show(); DialogStyle.apply(it, ui) }
  }
@@ -1995,6 +2132,8 @@ class MainActivity : Activity() {
   playPauseButton.setImageDrawable(icon(kind, Color.WHITE, 24, filled = true))
   npPlayPause.setImageDrawable(icon(kind, Color.WHITE, 32, filled = true))
   ringView?.setPlaying(isPlaying)
+  visView?.setPlaying(isPlaying)
+  swirlView?.setPlaying(isPlaying)
  }
  private fun showNowPlaying() {
   if (nowPlayingScreen.visibility == View.VISIBLE) return
@@ -2020,6 +2159,12 @@ class MainActivity : Activity() {
   }
  }
  private fun loadSongs() {
+  if (Build.VERSION.SDK_INT >= 30) {
+   try {
+    mediaGen = MediaStore.getGeneration(this, MediaStore.VOLUME_EXTERNAL)
+   } catch (e: Exception) {
+   }
+  }
   songs.clear()
   val pathColumn = if (Build.VERSION.SDK_INT >= 29) {
    MediaStore.Audio.Media.RELATIVE_PATH
@@ -2047,8 +2192,10 @@ class MainActivity : Activity() {
    null,
    "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
   ) else null
+  val hiddenFolders = FolderFilter.excluded(this)
   cursor?.use {
    while (it.moveToNext()) {
+    if (hiddenFolders.isNotEmpty() && hiddenFolders.contains(FolderFilter.folderOf(it.getString(10) ?: ""))) continue
     songs.add(
      Song(
       it.getLong(0),
@@ -2258,7 +2405,30 @@ class MainActivity : Activity() {
     row.addView(arrow("↑") { moveSong(position, -1) })
     row.addView(arrow("↓") { moveSong(position, 1) })
    }
-   return row
+   // Sağa kaydır: klasöre ekle. Sola kaydır: klasörden çıkar (sadece klasörün içinde, telefondan silmez)
+   val inFolder = mode == 2 && libView == 7
+   return SwipeRow(
+    this@MainActivity, ui, row,
+    IconDrawable.FOLDER_PLUS,
+    if (inFolder) IconDrawable.FOLDER_MINUS else -1,
+    { playFromShown(position) },
+    { songOptions(song) },
+    { addToFolderDialog(song.id) },
+    {
+     folders[selectedGroup]?.remove(song.id)
+     saveFolders()
+     toast(tx("Klasörden çıkarıldı", "Removed from folder"))
+     refreshList()
+    },
+    listKey.isNotEmpty() && curOpts.sort == ListPrefs.S_MANUAL,
+    { rows ->
+     val target = (position + rows).coerceIn(0, shown.size - 1)
+     if (target != position) {
+      ListPrefs.move(this@MainActivity, listKey, shown, position, target - position)
+      refreshList()
+     }
+    }
+   )
   }
   private fun gridRow(position: Int, cols: Int): View {
    val row = LinearLayout(this@MainActivity).apply {

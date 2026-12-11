@@ -38,9 +38,12 @@ object ThemeStore {
     const val SAGE = 8
     const val NIGHT = 10
     const val SNOW = 11
+    const val GREEN = 12
+    const val BORDO = 13
+    const val ICEFIRE = 14
 
     // Görünüm ekranında gösterilen temalar (sistem rengi yok). İlk üçü: Adaçayı, Gece Siyahı, Kar Beyazı
-    val visible = intArrayOf(SAGE, NIGHT, SNOW, VORTEX, 2, 3, 4, 5, 6, 7)
+    val visible = intArrayOf(SAGE, NIGHT, SNOW, GREEN, BORDO, ICEFIRE, VORTEX, 2, 3, 4, 5, 6, 7)
 
     val schemes = listOf(
         Scheme("Vortex (varsayılan)", 0, 0),
@@ -69,8 +72,47 @@ object ThemeStore {
             )
         ),
         Scheme("Dinamik", 0, 0),
-        Scheme("Gece Siyahı", 0, 0),
-        Scheme("Kar Beyazı", 0, 0)
+        // Tam AMOLED siyahı: zemin saf siyah, kartlar siyaha çok yakın
+        Scheme(
+            "Gece Siyahı", 0, 0,
+            intArrayOf(
+                Color.BLACK,
+                Color.BLACK,
+                Color.parseColor("#0B0B0C"),
+                Color.parseColor("#171719")
+            )
+        ),
+        Scheme("Kar Beyazı", 0, 0),
+        // Koyu zeminde canlı yeşil, tam AMOLED'e yakın
+        Scheme(
+            "Zümrüt Siyahı", Color.parseColor("#34E27A"), Color.parseColor("#16A34A"),
+            intArrayOf(
+                Color.BLACK,
+                Color.parseColor("#020503"),
+                Color.parseColor("#08100B"),
+                Color.parseColor("#121C15")
+            )
+        ),
+        // Tam AMOLED siyahı üstünde derin kırmızı / bordo (adı sonra değişebilir)
+        Scheme(
+            "Bordo Siyahı", Color.parseColor("#FF2347"), Color.parseColor("#C0102F"),
+            intArrayOf(
+                Color.BLACK,
+                Color.parseColor("#1A0207"),
+                Color.parseColor("#240A10"),
+                Color.parseColor("#381119")
+            )
+        ),
+        // Siyah zeminde buz mavisi ile ateş kırmızısı (adı sonra değişebilir)
+        Scheme(
+            "Ateş ve Buz", Color.parseColor("#38A8F0"), Color.parseColor("#E5322D"),
+            intArrayOf(
+                Color.BLACK,
+                Color.parseColor("#02040A"),
+                Color.parseColor("#0A0D16"),
+                Color.parseColor("#141A26")
+            )
+        )
     )
 
     // 0 sistem, 1 açık, 2 koyu
@@ -78,6 +120,8 @@ object ThemeStore {
     var scheme = 0
     var lines = true
     var blur = false
+    var neonLevel = 1
+    var neonStyle = 0
 
     var light = false
         private set
@@ -184,6 +228,8 @@ object ThemeStore {
         mode = if (scheme == SNOW) 1 else 2
         lines = sp.getBoolean("lines", true)
         blur = sp.getBoolean("blur", false)
+        neonLevel = sp.getInt("neon_level", 1).coerceIn(0, 2)
+        neonStyle = sp.getInt("neon_style", 0).coerceIn(0, 2)
         light = lightFor(ctx, mode)
         dyn = if (scheme == DYNAMIC) dynColors(ctx, light) else null
     }
@@ -195,6 +241,8 @@ object ThemeStore {
             .putInt("scheme_v", 3)
             .putBoolean("lines", lines)
             .putBoolean("blur", blur)
+            .putInt("neon_level", neonLevel)
+            .putInt("neon_style", neonStyle)
             .commit()
     }
 
@@ -231,6 +279,9 @@ object ThemeStore {
         DYNAMIC -> tx("Dinamik", "Dynamic")
         NIGHT -> tx("Gece Siyahı", "Night Black")
         SNOW -> tx("Kar Beyazı", "Snow White")
+        GREEN -> tx("Zümrüt Siyahı", "Emerald Black")
+        BORDO -> tx("Bordo Siyahı", "Burgundy Black")
+        ICEFIRE -> tx("Ateş ve Buz", "Fire and Ice")
         else -> schemes[index].name
     }
 
@@ -363,12 +414,12 @@ object ThemeTool {
                 "Renk teması, bulanık renk ve neon çizgileri",
                 "Color theme, blurred color and neon lines"
             ),
-            IconDrawable.DISC
+            IconDrawable.MOUNTAIN
         ) { open(host) },
         ToolEntry(
             tx("Dil", "Language"),
             tx("Uygulama dili: sistem, Türkçe ya da English", "App language: system, Türkçe or English"),
-            IconDrawable.DISC
+            IconDrawable.TRANSLATE
         ) { openLanguage(host) }
     )
 
@@ -459,6 +510,8 @@ object ThemeTool {
         var scheme = ThemeStore.scheme
         var lines = ThemeStore.lines
         var blur = ThemeStore.blur
+        var neon = ThemeStore.neonLevel
+        var nstyle = ThemeStore.neonStyle
 
         val box = LinearLayout(activity)
         box.orientation = LinearLayout.VERTICAL
@@ -606,6 +659,22 @@ object ThemeTool {
                     render()
                 }
             )
+            if (lines) {
+                val names = arrayOf(tx("Hafif", "Light"), tx("Normal", "Normal"), tx("Güçlü", "Strong"))
+                box.addView(
+                    toggle(tx("Neon yoğunluğu: ", "Neon intensity: ") + names[neon], true) {
+                        neon = (neon + 1) % 3
+                        render()
+                    }
+                )
+                val snames = arrayOf(tx("Çizgi", "Lines"), tx("Dalga", "Waves"), tx("Köşe parıltısı", "Edge glow"))
+                box.addView(
+                    toggle(tx("Neon stili: ", "Neon style: ") + snames[nstyle], true) {
+                        nstyle = (nstyle + 1) % 3
+                        render()
+                    }
+                )
+            }
         }
         render()
 
@@ -623,6 +692,8 @@ object ThemeTool {
                 ThemeStore.mode = if (scheme == ThemeStore.SNOW) 1 else 2
                 ThemeStore.lines = lines
                 ThemeStore.blur = blur
+                ThemeStore.neonLevel = neon
+                ThemeStore.neonStyle = nstyle
                 ThemeStore.save(activity)
                 activity.recreate()
             }

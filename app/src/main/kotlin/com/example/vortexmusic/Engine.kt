@@ -177,6 +177,16 @@ class AudioFxController(
     var virtStrength: Int = prefs.getInt("virt", 0)
     var loudnessMb: Int = prefs.getInt("loud", 0)
 
+    // Kulaklık profili (Ekolayzır > Kulaklık modeli > Uygula): seçili profilin süzgeçleri ve düzeltme gücü
+    // Süzgeç metni: "tür,frekans,dB,Q;tür,frekans,dB,Q" (tür 0 tepe, 1 alçak raf, 2 yüksek raf)
+    var profileOn: Boolean = prefs.getBoolean("prof_on", false)
+    var profileStrength: Int = prefs.getInt("prof_str", 50)
+    private var profileBands: String = prefs.getString("prof_data", "") ?: ""
+    private var profKinds: IntArray? = null
+    private var profFreqs: DoubleArray? = null
+    private var profGains: DoubleArray? = null
+    private var profQs: DoubleArray? = null
+
     // Vortex'in kendi ekolayzırı: 10 bant, -12 ile +12 dB (değerler 1/100 dB cinsinden)
     var bandCount = VortexEqProcessor.BANDS
     var minLevel = -1200
@@ -199,9 +209,11 @@ class AudioFxController(
     val virtAvailable: Boolean get() = true
 
     init {
+        current = this
         for (f in VortexEqProcessor.FREQS) bandFreqs.add(f)
         loadLevels()
         loadProfiles()
+        parseProfile()
         pushEq()
     }
 
@@ -237,6 +249,61 @@ class AudioFxController(
             autoLevel && !pure,
             correction
         )
+        pushProfile()
+    }
+
+    private fun parseProfile() {
+        val parts = profileBands.split(";").filter { it.isNotBlank() }
+        val k = IntArray(parts.size)
+        val f = DoubleArray(parts.size)
+        val g = DoubleArray(parts.size)
+        val q = DoubleArray(parts.size)
+        var n = 0
+        for (s in parts) {
+            val t = s.split(",")
+            if (t.size < 4) continue
+            val kind = t[0].trim().toIntOrNull() ?: continue
+            val fr = t[1].trim().toDoubleOrNull() ?: continue
+            val gn = t[2].trim().toDoubleOrNull() ?: continue
+            val qq = t[3].trim().toDoubleOrNull() ?: continue
+            k[n] = kind; f[n] = fr; g[n] = gn; q[n] = qq
+            n++
+        }
+        if (n == 0) {
+            profKinds = null; profFreqs = null; profGains = null; profQs = null
+        } else {
+            profKinds = k.copyOf(n); profFreqs = f.copyOf(n); profGains = g.copyOf(n); profQs = q.copyOf(n)
+        }
+    }
+
+    // Profil süzgeçlerini işlemciye gönderir (kazançlar düzeltme gücüyle çarpılır, Saf modda kapalı)
+    private fun pushProfile() {
+        val k = profKinds
+        val fr = profFreqs
+        val g = profGains
+        val q = profQs
+        if (!profileOn || pure || k == null || fr == null || g == null || q == null) {
+            eqProc.setProfile(null, null, null, null, false)
+            return
+        }
+        val s = profileStrength.coerceIn(0, 100) / 100.0
+        val scaled = DoubleArray(g.size) { i -> g[i] * s }
+        eqProc.setProfile(k, fr, scaled, q, true)
+    }
+
+    // data: "tür,frekans,dB,Q;..." (boş metin profili kaldırır)
+    fun setHeadphoneProfile(data: String, on: Boolean) {
+        profileBands = data
+        parseProfile()
+        profileOn = on && profKinds != null
+        prefs.edit().putBoolean("prof_on", profileOn).putString("prof_data", profileBands).apply()
+        pushEq()
+    }
+
+    fun changeProfileStrength(percent: Int) {
+        profileStrength = percent.coerceIn(0, 100)
+        prefs.edit().putInt("prof_str", profileStrength).apply()
+        pushEq()
     }
 
     fun applyAll() {
@@ -537,6 +604,8 @@ class AudioFxController(
 
     companion object {
         const val WIRED_LABEL = "Kablolu kulaklık"
+        // Kulaklık profili ekranı ses denetleyicisine buradan ulaşır (servis başlamadıysa null)
+        @Volatile var current: AudioFxController? = null
     }
 }
 
@@ -694,11 +763,47 @@ class PlaybackService : MediaSessionService() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val newSession = MediaSession.Builder(this, exo)
+        val newSession = MediaSession.Builder(this, fadeWrap(exo))
             .setSessionActivity(openApp)
             .build()
         session = newSession
         addSession(newSession)
+    }
+
+    // Bildirimden, kilit ekranından ve kulaklık düğmesinden gelen duraklat / oynat da ses geçişiyle yapılır.
+    // (Ses motoruna dokunmaz, sadece oynatıcının ses seviyesini kısıp açar.)
+    private fun fadeWrap(p: ExoPlayer): Player = object : androidx.media3.common.ForwardingPlayer(p) {
+        override fun pause() {
+            if (p.isPlaying) {
+                if (!PlayFade.fadingOut) PlayFade.pause(p)
+            } else {
+                super.pause()
+            }
+        }
+
+        override fun play() {
+            if (p.isPlaying) {
+                if (PlayFade.fadingOut) PlayFade.resume(p)
+            } else {
+                PlayFade.play(p)
+            }
+        }
+
+        override fun seekToNext() {
+            PlayFade.skip(p) { p.seekToNext() }
+        }
+
+        override fun seekToPrevious() {
+            PlayFade.skip(p) { p.seekToPrevious() }
+        }
+
+        override fun seekToNextMediaItem() {
+            PlayFade.skip(p) { p.seekToNextMediaItem() }
+        }
+
+        override fun seekToPreviousMediaItem() {
+            PlayFade.skip(p) { p.seekToPreviousMediaItem() }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

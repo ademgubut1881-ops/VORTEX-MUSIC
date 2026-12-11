@@ -161,6 +161,12 @@ class SettingsScreen(
                         tx("Ekolayzır ve ses efektleri", "Equalizer and sound effects"),
                         tx("Vortex Audio Engine · 10 bant, bas, genişlik, otomatik denge", "Vortex Audio Engine · 10 bands, bass, width, auto level"),
                         { a.openAudio() }
+                    ),
+                    SRow(
+                        IconDrawable.HEADPHONES, cBlue,
+                        tx("Kulaklık profilleri", "Headphone profiles"),
+                        HeadphoneTool.settingsSubtitle(activity),
+                        { HeadphoneTool.open(activity, Ui(activity)) { } }
                     )
                 )
             )
@@ -170,8 +176,8 @@ class SettingsScreen(
             SSection(
                 tx("Görünüm", "Appearance"),
                 listOf(
-                    SRow(IconDrawable.DISC, cViolet, tx("Girdap animasyonu", "Vortex animation"), a.ringLabel(), { a.ringDialog() }),
-                    SRow(IconDrawable.DISC, cPink, tx("Animasyon rengi", "Animation color"), a.ringColorLabel(), { a.ringColorDialog() })
+                    SRow(IconDrawable.WAVE, cViolet, tx("Vortex animasyonları", "Vortex animations"), a.ringLabel(), { a.ringDialog() }),
+                    SRow(IconDrawable.PALETTE, cPink, tx("Animasyon rengi", "Animation color"), a.ringColorLabel(), { a.ringColorDialog() })
                 )
             )
         )
@@ -181,7 +187,7 @@ class SettingsScreen(
                 tx("Kütüphane", "Library"),
                 listOf(
                     SRow(
-                        IconDrawable.NOTE, cBlue, tx("Akıllı sıralama", "Smart sorting"),
+                        IconDrawable.SORT, cBlue, tx("Akıllı sıralama", "Smart sorting"),
                         if (SmartSort.enabled) tx("Açık: \"The\" atlanır, sayılar doğru sıralanır", "On: skips \"The\", sorts numbers naturally")
                         else tx("Kapalı", "Off"),
                         {
@@ -231,7 +237,7 @@ class SettingsScreen(
                         null
                     ),
                     SRow(
-                        IconDrawable.FOLDER, cViolet, tx("Kaynak kodu", "Source code"),
+                        IconDrawable.CODE, cViolet, tx("Kaynak kodu", "Source code"),
                         "github.com/ademgubut1881-ops/VORTEX-MUSIC",
                         {
                             try {
