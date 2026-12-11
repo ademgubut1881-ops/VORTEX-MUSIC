@@ -21,11 +21,9 @@ No ads, no account, no tracking. It works fully offline and doesn't even ask for
 
 ## Screenshots
 
-<p align="center"><img src="EN-02-sound.png" alt="Equalizer, effects and automatic EQ profiles" width="100%"></p>
-<p align="center"><img src="EN-03-stats.png" alt="Listening statistics" width="100%"></p>
-<p align="center"><img src="EN-04-appearance.png" alt="Themes and appearance" width="100%"></p>
-<p align="center"><img src="EN-05-library.png" alt="Sorting and layouts" width="100%"></p>
-<p align="center"><img src="EN-06-tools.png" alt="Built-in tools" width="100%"></p>
+<p align="center"><img src="EN-02-sound.png" alt="Equalizer, effects and headphone profiles" width="100%"></p>
+<p align="center"><img src="EN-03-appearance.png" alt="Themes and appearance" width="100%"></p>
+<p align="center"><img src="EN-04-library.png" alt="Folders and library" width="100%"></p>
 
 <p align="center"><sub>Screenshots use fictional artists and songs.</sub></p>
 
@@ -124,11 +122,9 @@ Reklam yok, hesap yok, takip yok. Tamamen çevrimdışı çalışır, internet i
 
 ### Ekran görüntüleri
 
-<p align="center"><img src="TR-02-sound.png" alt="Ekolayzır, efektler ve otomatik EQ profilleri" width="100%"></p>
-<p align="center"><img src="TR-03-stats.png" alt="Dinleme istatistikleri" width="100%"></p>
-<p align="center"><img src="TR-04-appearance.png" alt="Temalar ve görünüm" width="100%"></p>
-<p align="center"><img src="TR-05-library.png" alt="Sıralama ve görünümler" width="100%"></p>
-<p align="center"><img src="TR-06-tools.png" alt="Hazır araçlar" width="100%"></p>
+<p align="center"><img src="TR-02-sound.png" alt="Ekolayzır, efektler ve kulaklık profilleri" width="100%"></p>
+<p align="center"><img src="TR-03-appearance.png" alt="Temalar ve görünüm" width="100%"></p>
+<p align="center"><img src="TR-04-library.png" alt="Klasörler ve kitaplık" width="100%"></p>
 
 <p align="center"><sub>Görsellerdeki sanatçı ve şarkılar kurgusaldır.</sub></p>
 
