@@ -1,6 +1,6 @@
 # Vortex Music — Teknik Doküman ve Geliştirme Notları
 
-Son güncelleme: 24 Kasım 2026 · Sürüm: Beta 2 (test aşamasında)
+Son güncelleme: 11 Aralık 2026 · Sürüm: 1.1.0 (versionCode 3)
 Paket: `io.github.vortexmusic.player` · Lisans: GPL-3.0 · Marka: Quiet Apps
 
 ## 1. Proje özeti
@@ -42,7 +42,14 @@ Arayüz: Kotlin + Android Views (Compose kullanılmıyor). Geliştirme: telefond
 | StatsScreen.kt | İstatistik ekranı |
 | Backup.kt | Yedekleme ve geri yükleme |
 | Duplicates.kt | Kopya şarkı bulma |
-| Lyrics.kt | Şarkı sözleri (şu an kapalı: `ENABLED = false`) |
+| Lyrics.kt | Şarkı sözleri: `.lrc` dosyasıyla senkron ya da düz metin, çevrimdışı (`ENABLED = true`). Hızlı ayarlardan açılır |
+| HeadphoneTool.kt | Kulaklık profilleri: Ses ekranı > Kulaklık düzeltme. Arama çubuklu liste, ayrıntı ekranı (frekans eğrisi, filtre tablosu), "Benim kulaklığım", düzeltme gücü kaydırıcısı, "Uygula" (profili ses motoruna gönderir), hızlı ayarlarda aç/kapat |
+| HeadphoneData.kt, HeadphoneData2.kt, HeadphoneData3.kt | Gömülü 600 kulaklık profili (200'er satır). Veri OPRA projesinden, lisans CC BY-SA 4.0 (atıf README, CHANGELOG ve uygulama içi yenilikler ekranında). İnternet izni yok, her şey uygulamayla gelir |
+| SleepTimer.kt | Uyku zamanlayıcı: 15-90 dk ya da "bu şarkı bitince"; son 10 saniyede ses kısılır. Ses motoruna dokunmaz |
+| FolderFilter.kt, FolderOrder.kt | Klasör seçimi (hangi klasörler kitaplıkta görünür) ve klasör sayfası sıralama/sabitleme |
+| HomeSections.kt | Ana ekran bölümlerinin sırası ve gizleme seçimi |
+| PlayFade.kt, SwipeRow.kt | Duraklat/oynat yumuşak ses geçişi; şarkı satırını kaydırarak klasöre ekle/çıkar |
+| AudioCheck.kt | Ses doğrulama: işlemciyi yapay sinyallerle çevrimdışı sınar (Saf mod bit-doğru mu, düz EQ düz mü) |
 | Pages.kt | Ana sayfa, araçlar, "İndirilenler" yer tutucusu (kapalı) |
 | Theme.kt, Ui.kt | Tema, renkler, çizim yardımcıları |
 | Visuals.kt | `NeonBackgroundDrawable` (neon zemin: degrade, ışık lekeleri, parlayan çizgiler) ve `IconDrawable` (kodla çizilen 20 simge: ev, arama, nota, kalp, oynat, karıştır, EQ vb.). Resim dosyası kullanılmaz, simgeler vektör gibi çizilir |
@@ -82,7 +89,8 @@ Ses işlemcisi ayrıca animasyonlar için ölçer: `level` (seviye), `beatCount`
 ## 6. Sürümleme ve yayın
 - Beta 1: yayınlandı (6 Kasım)
 - Beta 2: 14 Kasım itibarıyla 3 haftalık test, sonra ~1 hafta düzeltme, sonra yayın
-- Beta 3: yeni özellikler. Sonra final sürüm.
+- Beta 3: yeni özellikler. 11 Aralık'ta kararla beta etiketi kullanılmadan **1.1.0** (versionCode 3) olarak yayınlanacak; sonraki büyük sürüm 1.2.0.
+- GitHub'da sürüm yayınlarken "pre-release" kutusu işaretlenmez, "latest release" işaretlenir (sitedeki indirme düğmesi `releases/latest` kullanır). APK adı her sürümde `Vortex-Music.apk`
 - Her yeni sürümde `versionCode` bir öncekinden büyük olmalı (yoksa güncelleme yüklenmez)
 - İmzalama anahtarı (keystore) ve şifresi ASLA GitHub'a konmaz
 
@@ -96,7 +104,7 @@ Ses işlemcisi ayrıca animasyonlar için ölçer: `level` (seviye), `beatCount`
 - Bluetooth ses payı bir varsayım: işlemci hattan çıkarılınca da "baget ayrıntısı ezilir" etkisi sürdü, yani sebep hâlâ açık. 23 Kasım'da sahibi Vortex'i Bluetooth'ta Poweramp ve YouTube Music ile karşılaştırdı, Vortex'i "yavan" ve daha kısık buldu. `VortexEq.kt` kod incelemesinde belirgin bir hata görülmedi (çift hassasiyetli biquad'lar, ileriye bakan sınırlayıcı, efektler kapalıyken dokunulmadan geçiş); bu yüzden ilk düzeltme ses payını -2 dB'ye indirmek oldu (24 Kasım, kulakla henüz doğrulanmadı). Yapılacaklar: aynı ses seviyesinde kör A/B (0 / -2 / -5 dB), Saf modda 0 dB ses payı, daha yumuşak varsayılan bir "Vortex karakteri" ayarı, gizli ses çıkışı testiyle dosya biçimine bakmak.
 - Kitaplık görünüm numaraları (`libView`) birçok ekranda ortaktır: 0 kitaplık, 1 beğenilenler, 2 sanatçılar, 3 sanatçı detayı, 4 albümler, 5 albüm detayı, 6 klasörler, 7 klasör detayı, 8 akıllı listeler, 9 akıllı liste detayı, 10 tüm şarkılar, 11 araçlar, 12 Vortex klasörü. Yeni numara eklemeden önce listeye bak (23 Kasım'da çakışma Vortex klasörü yerine Ayarlar'ı açtı).
 - Açık tema (Kar Beyazı) bazı yerlerde düşük kontrastlı (dalga çubuğu zemini, bazı simgeler).
-- Kulaklık profilleri: AutoEq verisi sahiplik ve lisans sebebiyle uygulamaya gömülmüyor.
+- Kulaklık profilleri: 600 model OPRA verisinden gömülü (CC BY-SA 4.0, atıf zorunlu: README, CHANGELOG, uygulama içi yenilikler). Daha fazla model (~1.780 havuz), "Listeme ekle" ve OPRA dosyasından içe aktarma Final'e kaldı.
 
 ## 8. Beta 3 fikirleri
 Otomatik yedekleme (telefon sıfırlanırsa ayarlar kaybolmasın; Android Auto Backup kuralları ya da düzenli yedek dosyası) · Oynatıcıdan sıra listesi (aşağıdan yukarı çekince) · MainActivity.kt'yi parçalara bölme · Şarkıya özel EQ hafızası · Vortex Özeti (yıl sonu özeti, telefonda) · bölüm işaretleri ve kesme noktaları · dinleme sağlığı hatırlatıcısı · Girdap Karışık · şarkı notları · parametrik EQ · ReplayGain etiketleri · çapraz geçiş · Room veritabanı.
@@ -131,6 +139,8 @@ Otomatik yedekleme (telefon sıfırlanırsa ayarlar kaybolmasın; Android Auto B
 
 - 22 Kas (akşam): Kitaplık taraması seçenekleri (elle ve otomatik) hızlı ayarlara ve Ayarlar'a eklendi.
 - 23-24 Kas: Vortex klasörü kendi satırına taşındı (`libView = 12`), Tüm şarkılar, Sanatçılar ve Albümler'den ayrıldı. Efekt kutusu yazı okunurluğu düzeltildi. Profil menüsü alt sayfa oldu. Yeni kilit düğmesi (ses ekranını soldurur) ve Saf mod kartı. Sağda küçük çerçeveli "Sırala" düğmesi (`ChipButton.kt`). Düzeltildi: beğeni kalbi Vortex klasörü şarkılarında çalışmıyordu (negatif id); oynatıcı üst simgeleri artık hep Vortex moru. Poweramp ve YouTube Music ile ses karşılaştırması: Vortex yavan ve kısık geldi, bu yüzden Bluetooth ses payı -5'ten -2 dB'ye indi. README artık ses motorunun hâlâ geliştirildiğini söylüyor ve geri bildirim istiyor.
+- 1-10 Aralık (Beta 3): Uyku zamanlayıcı, şarkı sözleri (.lrc), klasör seçimi ve telefondaki klasörler, hızlı ayarlar genişledi, Gece Siyahı tam AMOLED, Ayarlar/Araçlar simgeleri, yeni renk temaları + bulanık renk + neon çizgileri. Kulaklık profilleri: 600 model (OPRA), liste/arama/ayrıntı, düzeltme gücü, sese uygulama, hızlı ayarlarda aç/kapat.
+- 10-11 Aralık: Quiet Apps sitesi `quietappsdev.github.io` (GitHub Pages, organizasyon quietappsdev) yayında; tek dosya `index.html`, TR/EN. Beta 3 beta etiketi olmadan 1.1.0 olarak çıkarılacak.
 
 ## 9b. Yayın öncesi: yabancı geliştiriciler için
 - Kod yorumları ve bu doküman Türkçe. Yayından önce (düzeltme haftası) kod yorumları İngilizceye çevrilecek, README İngilizce yazılacak.

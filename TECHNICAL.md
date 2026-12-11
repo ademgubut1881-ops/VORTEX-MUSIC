@@ -1,6 +1,6 @@
 # Vortex Music: Technical Document and Development Notes
 
-Last updated: November 24, 2026 · Version: Beta 2 (in testing)
+Last updated: December 11, 2026 · Version: 1.1.0 (versionCode 3)
 Package: `io.github.vortexmusic.player` · License: GPL-3.0 · Brand: Quiet Apps
 
 ## 1. Overview
@@ -42,7 +42,14 @@ UI: Kotlin + Android Views (no Compose). Developed entirely on a phone with Code
 | StatsScreen.kt | Statistics screen |
 | Backup.kt | Backup and restore |
 | Duplicates.kt | Duplicate song finder |
-| Lyrics.kt | Lyrics (currently disabled: `ENABLED = false`) |
+| Lyrics.kt | Lyrics: synced from an `.lrc` file or plain text, offline (`ENABLED = true`). Opened from quick settings |
+| HeadphoneTool.kt | Headphone profiles: Audio screen > Headphone correction. Searchable list, detail screen (frequency curve, filter table), "My headphones", correction strength slider, "Apply" (sends the profile to the audio engine), on/off in quick settings |
+| HeadphoneData.kt, HeadphoneData2.kt, HeadphoneData3.kt | Embedded 600 headphone profiles (200 rows each). Data from the OPRA project, CC BY-SA 4.0 (credited in README, CHANGELOG and the in-app What's new screen). No internet permission; everything ships with the app |
+| SleepTimer.kt | Sleep timer: 15-90 min or "at the end of this song"; fades out over the last 10 seconds. Does not touch the audio engine |
+| FolderFilter.kt, FolderOrder.kt | Folder selection (which folders show in the library) and folder page sorting/pinning |
+| HomeSections.kt | Order and visibility of home screen sections |
+| PlayFade.kt, SwipeRow.kt | Soft volume fade on pause/play; swipe a song row to add/remove it from a folder |
+| AudioCheck.kt | Sound check: tests the audio processor offline with synthetic signals (is Pure mode bit-exact, is a flat EQ flat) |
 | Pages.kt | Home, tools, "Downloads" placeholder (disabled) |
 | Theme.kt, Ui.kt | Theme, colors, drawing helpers |
 | Visuals.kt | `NeonBackgroundDrawable` (neon background: gradient, light blobs, glowing lines) and `IconDrawable` (20 icons drawn in code, no image files) |
@@ -84,7 +91,8 @@ The processor also measures data for animations: `level`, `beatCount` (bass hits
 ## 6. Versioning and release
 - Beta 1: published (Nov 6)
 - Beta 2: 3-week self-test from Nov 14, then ~1 week of fixes only, then release
-- Beta 3: new features. Then the final release.
+- Beta 3: new features. On Dec 11 it was decided to release it without a beta label as **1.1.0** (versionCode 3); the next big release will be 1.2.0.
+- When publishing on GitHub, do not tick "pre-release"; tick "latest release" (the website download button uses `releases/latest`). Name the APK `Vortex-Music.apk` every release
 - `versionCode` must increase with every release (otherwise the update will not install)
 - The signing keystore and its password must NEVER be put on GitHub
 
@@ -98,7 +106,7 @@ The processor also measures data for animations: `level`, `beatCount` (bass hits
 - Bluetooth headroom is a hypothesis: with the processor removed from the path, the reported "drum-stick detail smothered" effect remained, so the cause is still open. On Nov 23 the owner compared Vortex with Poweramp and YouTube Music on Bluetooth and found Vortex "flat" and quieter. A code review of `VortexEq.kt` found no obvious defect (double-precision biquads, look-ahead limiter, untouched pass-through when effects are off), so the first fix was lowering the headroom to -2 dB (Nov 24, not yet confirmed by listening). Still to do: a blind A/B at matched loudness (0 / -2 / -5 dB), Pure mode headroom of 0 dB, a gentler default "Vortex character" tuning, and checking the file format with the hidden audio output test tool.
 - Library view numbers (`libView`) are shared by several screens: 0 library, 1 liked, 2 artists, 3 artist detail, 4 albums, 5 album detail, 6 folders, 7 folder detail, 8 smart lists, 9 smart detail, 10 all songs, 11 tools, 12 Vortex folder. Check the list before adding a new one (a clash on Nov 23 opened Settings instead of the Vortex folder).
 - The light theme (Snow White) has low-contrast spots (wave-bar track, some icons).
-- Headphone profiles: AutoEq data is not bundled because of ownership and license concerns.
+- Headphone profiles: 600 models are embedded from OPRA data (CC BY-SA 4.0, attribution required: README, CHANGELOG, in-app What's new). More models (~1,780 pool), "Add to my list" and import from an OPRA file are left for the final release.
 
 ## 8. Beta 3 ideas
 Automatic backup (so settings survive a phone reset; Android Auto Backup rules or a periodic backup file) · Queue sheet from the player (pull up from the bottom) · splitting MainActivity.kt · per-song EQ memory · Vortex Recap (year-end summary, on device) · chapter marks and trim points · listening-health reminder · Vortex shuffle · song notes · parametric EQ · ReplayGain tags · crossfade · Room database.
@@ -133,6 +141,8 @@ Automatic backup (so settings survive a phone reset; Android Auto Backup rules o
 
 - Nov 22 (evening): Library scan options (manual and automatic) added to quick settings and Settings.
 - Nov 23-24: Vortex folder moved to its own row (`libView = 12`) and kept out of All songs, Artists and Albums. Effect tile text readability fixed. Profile menu moved to a bottom sheet. New lock button (fades the audio screen) and Pure mode card. Small outlined "Sort" chip on the right (`ChipButton.kt`). Fixed: like heart did nothing for Vortex folder songs (negative ids); top icons of the player now always Vortex purple. Sound comparison with Poweramp and YouTube Music: Vortex felt flat and quiet, so the Bluetooth headroom went from -5 to -2 dB. README now states that the sound engine is still in development and asks for feedback.
+- Dec 1-10 (Beta 3): Sleep timer, lyrics (.lrc), folder selection and folders on the phone, bigger quick settings, true AMOLED Night Black, icons in Settings/Tools, new color themes + blurred color + neon lines. Headphone profiles: 600 models (OPRA), list/search/detail, correction strength, applied to the sound, on/off in quick settings.
+- Dec 10-11: Quiet Apps website `quietappsdev.github.io` (GitHub Pages, organization quietappsdev) is live; a single `index.html`, TR/EN. Beta 3 will be released as 1.1.0 without a beta label.
 
 ## 10. Working rules (notes to self)
 - When changing a file, delete the old one completely and paste the new one (appending causes "Redeclaration" errors).

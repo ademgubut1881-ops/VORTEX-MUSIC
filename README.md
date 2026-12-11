@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/en/01-hero.png" alt="Vortex Music" width="100%">
+  <img src="EN-01-hero.png" alt="Vortex Music" width="100%">
 </p>
 
 <p align="center">
@@ -11,21 +11,21 @@
 A free, open-source Android music player for **your own music files**.
 No ads, no account, no tracking. It works fully offline and doesn't even ask for internet permission.
 
-[**Download the latest beta**](../../releases) · [Report a bug](../../issues) · [What's new](CHANGELOG.md)
+[**Download the latest version**](../../releases) · [Report a bug](../../issues) · [What's new](CHANGELOG.md)
 
-> **Status:** Beta 2 (in testing). The interface is available in Turkish and English.
+> **Version 1.1.0.** The interface is available in Turkish and English.
 
-> **Built with AI assistance:** Vortex Music is a beta, developed by one person with the help of an AI assistant (Claude). It may still have bugs. Please report anything you find through Issues, it helps a lot.
+> **Built with AI assistance:** Vortex Music is developed by one person with the help of an AI assistant (Claude). It may still have bugs. Please report anything you find through Issues, it helps a lot.
 
 > **About the sound:** the audio engine is still in development. Your feedback helps us a lot in shaping it, so please tell us how Vortex sounds on your headphones and speakers.
 
 ## Screenshots
 
-<p align="center"><img src="docs/screenshots/en/02-sound.png" alt="Equalizer, effects and automatic EQ profiles" width="100%"></p>
-<p align="center"><img src="docs/screenshots/en/03-stats.png" alt="Listening statistics" width="100%"></p>
-<p align="center"><img src="docs/screenshots/en/04-appearance.png" alt="Themes and appearance" width="100%"></p>
-<p align="center"><img src="docs/screenshots/en/05-library.png" alt="Sorting and layouts" width="100%"></p>
-<p align="center"><img src="docs/screenshots/en/06-tools.png" alt="Built-in tools" width="100%"></p>
+<p align="center"><img src="EN-02-sound.png" alt="Equalizer, effects and automatic EQ profiles" width="100%"></p>
+<p align="center"><img src="EN-03-stats.png" alt="Listening statistics" width="100%"></p>
+<p align="center"><img src="EN-04-appearance.png" alt="Themes and appearance" width="100%"></p>
+<p align="center"><img src="EN-05-library.png" alt="Sorting and layouts" width="100%"></p>
+<p align="center"><img src="EN-06-tools.png" alt="Built-in tools" width="100%"></p>
 
 <p align="center"><sub>Screenshots use fictional artists and songs.</sub></p>
 
@@ -35,6 +35,7 @@ No ads, no account, no tracking. It works fully offline and doesn't even ask for
 - **Vortex Audio Engine:** our own audio processing. A 10-band equalizer you can drag on a live graph, harmonic bass, stereo width, loudness boost, automatic volume leveling and a limiter
 - **Pure mode:** one switch that bypasses all effects, so you hear the file as it is. Its icon turns from a wavy line into a straight one
 - **EQ lock:** a lock button on the audio screen. When locked, the screen fades and nothing can be changed by accident
+- **Headphone profiles:** 600 headphone and earbud models come with the app. Pick yours, set the correction strength and switch it on or off from quick settings. It works offline
 - **Automatic EQ:** save profiles and have them applied when headphones or a Bluetooth device connects
 - Plays what Android can decode: MP3, AAC, FLAC, OGG, Opus, WAV and M4A (varies by device)
 
@@ -44,6 +45,8 @@ No ads, no account, no tracking. It works fully offline and doesn't even ask for
 - Themes: Sage, Night Black, Snow White and more, with optional blur and neon lines
 - A clean **player screen**: big round play button, shuffle and repeat as round buttons, the like heart next to the title. The background follows the cover art, while the buttons and the wave bar stay Vortex purple
 - A **quick settings** sheet on the player screen (the gear button): playback speed, add to folder, library scan, equalizer, animation settings and all settings
+- **Sleep timer:** 15-90 minutes or "at the end of this song", with a gentle fade-out
+- **Lyrics:** synced lyrics from an `.lrc` file, or plain text, fully offline
 - A startup animation where the VORTEX letters are pulled into the V
 
 **Library**
@@ -52,6 +55,7 @@ No ads, no account, no tracking. It works fully offline and doesn't even ask for
 - Artist grouping and artist separators, smart sorting (skips "The", sorts numbers correctly), custom album and artist covers
 - **Vortex folder (experimental):** pick your own folder; music inside it stays out of the gallery and other music apps. It has its own row at the bottom of the library, so it never mixes into All songs, Artists or Albums, and you can still play, like and sort it. Add songs by copying, or drop files in with your file manager
 - **Library scan:** rescan the Vortex folder by hand, or let it scan automatically when you open the app (quick settings and Settings)
+- **Folder selection:** choose which folders show up in your library, and browse your phone by folder
 - **Duplicate finder** that locates multiple copies of the same song
 
 **Your data, on your device**
@@ -78,16 +82,14 @@ No ads, no account, no tracking. It works fully offline and doesn't even ask for
 
 1. Install and open Obtainium.
 2. In **Add app**, paste this repository's address (the address of this page in your browser).
-3. Releases are currently **pre-releases (beta)**, so turn on **Include prereleases** on the add screen.
-4. Tap **Add**. When a new version comes out, Obtainium tells you and you update with one tap.
+3. Tap **Add**. When a new version comes out, Obtainium tells you and you update with one tap.
 
 ## Roadmap
 
 These are plans, not promises.
 
-- **Beta 2:** testing and fixes, and tuning of the sound engine
-- **Beta 3:** a headphone setup helper, ReplayGain support, tools to organize large music collections, more translations
-- **Later:** tag editing and more
+- **Next:** more headphone models, a sound check tool, more neon styles
+- **Later:** tag editing, more translations and more
 
 ## Contributing
 
@@ -99,32 +101,34 @@ The technical notes are in [TECHNICAL.md](TECHNICAL.md).
 
 Released under the GPL-3.0 license. See [LICENSE](LICENSE).
 
+Headphone profiles are based on data from the [OPRA](https://github.com/opra-project/OPRA) project, licensed CC BY-SA 4.0.
+
 ---
 
 ## Türkçe
 
 <p align="center">
-  <img src="docs/screenshots/01-hero.png" alt="Vortex Music" width="100%">
+  <img src="TR-01-hero.png" alt="Vortex Music" width="100%">
 </p>
 
 **Kendi müzik dosyaların** için ücretsiz, açık kaynaklı bir Android müzik çalar.
 Reklam yok, hesap yok, takip yok. Tamamen çevrimdışı çalışır, internet iznini bile istemez.
 
-[**En son betayı indir**](../../releases) · [Hata bildir](../../issues) · [Yenilikler](CHANGELOG.md)
+[**En son sürümü indir**](../../releases) · [Hata bildir](../../issues) · [Yenilikler](CHANGELOG.md)
 
-> **Durum:** Beta 2 (test aşamasında). Arayüz Türkçe ve İngilizce olarak kullanılabilir.
+> **Sürüm 1.1.0.** Arayüz Türkçe ve İngilizce olarak kullanılabilir.
 
-> **Yapay zeka yardımıyla geliştirildi:** Vortex Music bir beta sürümüdür. Tek kişi tarafından, yapay zeka asistanı (Claude) yardımıyla geliştirildi. Hâlâ hata olabilir. Bulduğun hataları Issues bölümünden bildirirsen çok yardımcı olur.
+> **Yapay zeka yardımıyla geliştirildi:** Vortex Music tek kişi tarafından, yapay zeka asistanı (Claude) yardımıyla geliştirildi. Hâlâ hata olabilir. Bulduğun hataları Issues bölümünden bildirirsen çok yardımcı olur.
 
 > **Ses hakkında:** ses motoru hâlâ geliştirilme aşamasındadır. Geri bildirimleriniz geliştirme sürecimizde bize çok yardımcı olacak. Vortex'in kulaklığınızda ve hoparlörünüzde nasıl duyulduğunu bize yazın.
 
 ### Ekran görüntüleri
 
-<p align="center"><img src="docs/screenshots/02-sound.png" alt="Ekolayzır, efektler ve otomatik EQ profilleri" width="100%"></p>
-<p align="center"><img src="docs/screenshots/03-stats.png" alt="Dinleme istatistikleri" width="100%"></p>
-<p align="center"><img src="docs/screenshots/04-appearance.png" alt="Temalar ve görünüm" width="100%"></p>
-<p align="center"><img src="docs/screenshots/05-library.png" alt="Sıralama ve görünümler" width="100%"></p>
-<p align="center"><img src="docs/screenshots/06-tools.png" alt="Hazır araçlar" width="100%"></p>
+<p align="center"><img src="TR-02-sound.png" alt="Ekolayzır, efektler ve otomatik EQ profilleri" width="100%"></p>
+<p align="center"><img src="TR-03-stats.png" alt="Dinleme istatistikleri" width="100%"></p>
+<p align="center"><img src="TR-04-appearance.png" alt="Temalar ve görünüm" width="100%"></p>
+<p align="center"><img src="TR-05-library.png" alt="Sıralama ve görünümler" width="100%"></p>
+<p align="center"><img src="TR-06-tools.png" alt="Hazır araçlar" width="100%"></p>
 
 <p align="center"><sub>Görsellerdeki sanatçı ve şarkılar kurgusaldır.</sub></p>
 
@@ -134,6 +138,7 @@ Reklam yok, hesap yok, takip yok. Tamamen çevrimdışı çalışır, internet i
 - **Vortex Audio Engine:** kendi ses işleme motorumuz. Canlı grafikte sürükleyebildiğin 10 bantlı ekolayzır, harmonik bas, stereo genişlik, ses yükseltme, otomatik ses dengeleme ve sınırlayıcı
 - **Saf mod:** tek anahtarla bütün efektleri devre dışı bırakır, dosyayı olduğu gibi duyarsın. Simgesi dalgalı çizgiden dümdüz çizgiye döner
 - **EQ kilidi:** ses ekranında bir kilit düğmesi. Kilitleyince ekran solar ve yanlışlıkla hiçbir şey değişmez
+- **Kulaklık profilleri:** 600 kulaklık modeli uygulamayla birlikte gelir. Modelini seç, düzeltme gücünü ayarla, hızlı ayarlardan aç/kapat. Çevrimdışı çalışır
 - **Otomatik EQ:** profillerini kaydet, kulaklık ya da Bluetooth cihazı bağlanınca kendiliğinden uygulansın
 - Android'in çözebildiği her şeyi çalar: MP3, AAC, FLAC, OGG, Opus, WAV ve M4A (cihaza göre değişir)
 
@@ -143,6 +148,8 @@ Reklam yok, hesap yok, takip yok. Tamamen çevrimdışı çalışır, internet i
 - Temalar: Adaçayı, Gece Siyahı, Kar Beyazı ve daha fazlası; isteğe bağlı bulanıklık ve neon çizgileri
 - Sade **oynatıcı ekranı:** büyük yuvarlak oynat düğmesi, yuvarlak Karıştır ve Döngü düğmeleri, şarkı adının yanında beğeni kalbi. Arka plan kapağa göre değişir, düğmeler ve dalga çubuğu Vortex moru kalır
 - Oynatıcı ekranında **hızlı ayarlar** sayfası (dişli düğmesi): oynatma hızı, klasöre ekle, kitaplık taraması, ekolayzır, animasyon ayarları ve tüm ayarlar
+- **Uyku zamanlayıcı:** 15-90 dakika ya da "bu şarkı bitince"; ses yavaşça kısılır
+- **Şarkı sözleri:** `.lrc` dosyasıyla şarkıyla birlikte akan sözler ya da düz metin, tamamen çevrimdışı
 - VORTEX harflerinin V'nin içine çekildiği açılış animasyonu
 
 **Kitaplık**
@@ -151,6 +158,7 @@ Reklam yok, hesap yok, takip yok. Tamamen çevrimdışı çalışır, internet i
 - Sanatçı gruplama ve ayırıcıları, akıllı sıralama ("The" atlama, sayıları doğru sıralama), özel albüm ve sanatçı kapakları
 - **Vortex klasörü (deneysel):** kendi klasörünü seç; içindeki müzikler galeriye ve diğer müzik uygulamalarına düşmez. Kitaplığın en altında kendi satırı vardır, yani Tüm şarkılar, Sanatçılar ve Albümler'e karışmaz; yine de çalabilir, beğenebilir ve sıralayabilirsin. Şarkıları kopyalayarak ekle ya da dosya yöneticisiyle at
 - **Kitaplık taraması:** Vortex klasörünü elle yeniden tara ya da uygulamayı açınca kendiliğinden taransın (hızlı ayarlar ve Ayarlar'da)
+- **Klasör seçimi:** hangi klasörlerin kitaplıkta görüneceğini sen seç, telefonu klasörlere göre gez
 - Aynı şarkının birden fazla kopyasını bulan **yinelenen dosya aracı**
 
 **Verin cihazında kalır**
@@ -171,15 +179,14 @@ Reklam yok, hesap yok, takip yok. Tamamen çevrimdışı çalışır, internet i
 2. En son `.apk` dosyasını indir.
 3. Telefonunda aç. Android, tarayıcından ya da dosya yöneticisinden yüklemeye izin vermeni isteyebilir.
 
-Güncellemeleri [Obtainium](https://github.com/ImranR98/Obtainium) ile de takip edebilirsin: bu deponun adresini ekle, yeni sürüm çıkınca haber verir. Sürümler şimdilik **ön sürüm (beta)** olduğu için ekleme ekranında **Include prereleases** seçeneğini aç.
+Güncellemeleri [Obtainium](https://github.com/ImranR98/Obtainium) ile de takip edebilirsin: bu deponun adresini ekle, yeni sürüm çıkınca haber verir.
 
 ### Yol haritası
 
 Bunlar plan, söz değil.
 
-- **Beta 2:** test, düzeltmeler ve ses motorunun ayarlanması
-- **Beta 3:** kulaklık kurulum yardımcısı, ReplayGain desteği, büyük müzik arşivlerini düzenleme araçları, daha fazla dil
-- **Daha sonra:** etiket düzenleme ve daha fazlası
+- **Sırada:** daha fazla kulaklık modeli, ses kontrol aracı, daha fazla neon stili
+- **Daha sonra:** etiket düzenleme, daha fazla dil ve daha fazlası
 
 ### Katkı
 
@@ -190,3 +197,5 @@ Teknik notlar [TECHNICAL.md](TECHNICAL.md) içinde (Türkçesi: [TEKNIK_DOKUMAN.
 ### Lisans
 
 GPL-3.0 lisansı ile yayınlanmıştır. [LICENSE](LICENSE) dosyasına bak.
+
+Kulaklık profilleri [OPRA](https://github.com/opra-project/OPRA) projesinin verisine dayanır, lisansı CC BY-SA 4.0.
